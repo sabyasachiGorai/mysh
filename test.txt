@@ -1,0 +1,6 @@
+echo hello
+cd /tmp
+pwd
+abcd
+exit
+
