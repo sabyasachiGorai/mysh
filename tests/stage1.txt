@@ -1,0 +1,12 @@
+
+echo   hello    world
+cd /tmp
+pwd
+cd
+pwd
+cd nofolder
+abcd
+/tmp
+ls -d /usr
+exit
+echo this should not print
