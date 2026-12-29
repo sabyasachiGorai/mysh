@@ -1,5 +1,5 @@
 #include <iostream>
-#include <sstream>
+#include "parser.h"   // Task 2.1
 #include <string>
 #include <vector>
 // perror is used from the below library and this is used to print why the last system call failed
@@ -17,7 +17,7 @@ using namespace std;
 int main() {
     string line;
     char cwd[4096];                 // holds the current folder's path
-
+    Parser parser;   // Task 2.1
     while (true) {
         // Task 1.10: show the current folder in the prompt
         // getcwd is a function which takes the buffer pointer and its size, where we will store the current path
@@ -34,10 +34,7 @@ int main() {
         if (!getline(cin, line)) break;
 
         // Task 1.3: split the line into words
-        stringstream ss(line);
-        vector<string> words;
-        string word;
-        while (ss >> word) words.push_back(word);
+        vector<string> words = parser.parse(line);   // Task 2.1
 
         if (words.empty()) continue;
         
