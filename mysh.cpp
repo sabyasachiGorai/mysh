@@ -1,75 +1,49 @@
 #include <iostream>
-#include "parser.h"   // Task 2.1
 #include <string>
 #include <vector>
-// perror is used from the below library and this is used to print why the last system call failed
-#include <cstdio>
-// fork, execvp, _exit (processes) and chdir, getcwd (current folder)
+// getcwd (current folder) and isatty (is the input a terminal?)
 #include <unistd.h>
-// used for waitpid which helps makes the parent wait for the child 
-#include <sys/wait.h>
-// errno and ENOENT, to know why a system call failed
-#include<cerrno>
-
+#include "parser.h"     // Task 2.1
 #include "builtins.h"   // Task 2.2
+#include "executor.h"   // Task 2.3
 using namespace std;
 
 int main() {
     string line;
-    char cwd[4096];                 // holds the current folder's path
-    Parser parser;   // Task 2.1
+    char cwd[4096];      // holds the current folder's path
+    Parser parser;       // Task 2.1
     Builtins builtins;   // Task 2.2
+    Executor executor;   // Task 2.3
+
     while (true) {
-        // Task 1.10: show the current folder in the prompt
-        // getcwd is a function which takes the buffer pointer and its size, where we will store the current path
         // Task 1.11: show the prompt only when a person is typing
-        // satty(0) asks Linux: "is connection 0 attached to a terminal?" It returns: 1 if yes, 0 if no
-        if(isatty(STDIN_FILENO)){
-          if (getcwd(cwd, sizeof(cwd)) != nullptr)
-              cout << "mysh:" << cwd << "> " << flush;
-          else
-              cout << "mysh> " << flush;
-        }    
-        // Task 1.2: show the prompt and read a line
-        //cout << "mysh> " << flush;
+        // isatty(STDIN_FILENO) asks Linux: "is the input attached to a terminal?"
+        // It returns 1 if yes, 0 if no
+        if (isatty(STDIN_FILENO)) {
+            // Task 1.10: show the current folder in the prompt
+            // getcwd takes a buffer and its size, and stores the current path in it
+            if (getcwd(cwd, sizeof(cwd)) != nullptr)
+                cout << "mysh:" << cwd << "> " << flush;
+            else
+                cout << "mysh> " << flush;
+        }
+
+        // Task 1.2: read a line; stop on Ctrl+D or the end of the file
         if (!getline(cin, line)) break;
 
         // Task 1.3: split the line into words
         vector<string> words = parser.parse(line);   // Task 2.1
 
+        // empty line: go back to the prompt
         if (words.empty()) continue;
-        
+
         // Task 2.2: let Builtins handle cd, pwd and exit
         if (builtins.run(words)) {
             if (builtins.exitRequested()) break;
             continue;
         }
-        
-      // Build the argument array for execvp
-      // Tasks 1.4 and 1.5: run a program with its arguments
-        vector<char*> args;
-      // &w[0] is the address where the word starts in memory.
-        for (string &w : words) args.push_back(&w[0]);
-        args.push_back(nullptr);
 
-        // Run the command in a child process
-        pid_t pid = fork();
-        // so after the fork there are two processes one is the parent and one is the child , child will have pid as 0 and parent will have pid of child so the below thre condition is first for child process is not created and the next two one is for child and one is for parent, so when the parent process goes to the else part it waits to complete the pid process that is the child process 
-        if (pid < 0) {
-            perror("fork");
-        } else if (pid == 0) {
-        // execvp() replaces the current running process with a new program
-        // the below function only accepts the address which we have stored in args before
-        // this execvp executs the commands that is given like "ls", "date"
-            execvp(args[0], args.data());
-            // errno holds the reason it failed. ENOENT means no such program exists
-            if (errno == ENOENT) cerr << "mysh: " << args[0] << ": command not found" << endl;
-            else perror(args[0]); // runs only if execvp failed for other reason except "no such program exist"
-            // end the process now, and report the number 127 (command not found)
-            _exit(127);
-        } else {
-            // stop here until the childs ends
-            waitpid(pid, nullptr, 0);
-        }
+        // Task 2.3: run any other command in a child process
+        executor.run(words);
     }
 }
