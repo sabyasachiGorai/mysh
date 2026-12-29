@@ -21,11 +21,14 @@ int main() {
     while (true) {
         // Task 1.10: show the current folder in the prompt
         // getcwd is a function which takes the buffer pointer and its size, where we will store the current path
+        // Task 1.11: show the prompt only when a person is typing
+        // satty(0) asks Linux: "is connection 0 attached to a terminal?" It returns: 1 if yes, 0 if no
+        if(isatty(STDIN_FILENO)){
           if (getcwd(cwd, sizeof(cwd)) != nullptr)
               cout << "mysh:" << cwd << "> " << flush;
           else
               cout << "mysh> " << flush;
-            
+        }    
         // Task 1.2: show the prompt and read a line
         //cout << "mysh> " << flush;
         if (!getline(cin, line)) break;
