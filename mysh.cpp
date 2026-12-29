@@ -11,13 +11,14 @@
 // errno and ENOENT, to know why a system call failed
 #include<cerrno>
 
-#include <cstdlib>
+#include "builtins.h"   // Task 2.2
 using namespace std;
 
 int main() {
     string line;
     char cwd[4096];                 // holds the current folder's path
     Parser parser;   // Task 2.1
+    Builtins builtins;   // Task 2.2
     while (true) {
         // Task 1.10: show the current folder in the prompt
         // getcwd is a function which takes the buffer pointer and its size, where we will store the current path
@@ -38,26 +39,9 @@ int main() {
 
         if (words.empty()) continue;
         
-        // Task 1.6: Built-in: exit
-        if (words[0] == "exit") break;
-
-        // Task 1.7: Built-in: cd
-        // first word we type is always the command and second is the argument we want the command that is why we are doing words[0]
-        if (words[0] == "cd") {
-            const char* path;
-            if (words.size() > 1) path = words[1].c_str();
-            // getenv reads an environment variable; HOME holds the user's home folder path
-            else path = getenv("HOME");
-
-            if (path == nullptr) cerr << "cd: HOME not set" << endl;
-            // perror is a function defined in <stdio.h> that prints a human readable system error message to the standard error stream, when a linux system call fails or library function fails 
-            else if (chdir(path) != 0) perror("cd");
-            continue;
-        }
-        // Task 1.8: pwd
-        if (words[0] == "pwd") {
-            if (getcwd(cwd, sizeof(cwd)) != nullptr) cout << cwd << endl;
-            else perror("pwd");
+        // Task 2.2: let Builtins handle cd, pwd and exit
+        if (builtins.run(words)) {
+            if (builtins.exitRequested()) break;
             continue;
         }
         
