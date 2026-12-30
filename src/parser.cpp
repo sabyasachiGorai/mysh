@@ -19,9 +19,12 @@ Command Parser::parse(const string &line) const {
     //   It skips spaces and tabs, so extra spaces are ignored.
     //   When no words are left it counts as false, and the loop ends.
     while (ss >> word) {
-        if (word == ">") {
+        if (word == ">"|| word == ">>") {
             // Task 2.8: the next word is the file name, not an argument,
             // so it goes into outputFile and ls never sees it
+            // Task 2.9: remember which one it was
+            // (word == ">>") is itself true or false, so we can store it
+            cmd.append = (word == ">>");
             ss >> cmd.outputFile;
         } else {
             // push_back: adds one item to the end of a vector

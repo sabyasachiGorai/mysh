@@ -15,7 +15,7 @@
 using namespace std;
 
 // Task 2.8: make fd 1 (normal output) point to a file
-void Executor::redirectOutput(const string &file) {
+void Executor::redirectOutput(const string &file, bool append) {
     // open: opens a file
     //   Takes  : the file name, flags saying how to open it, and the
     //            permissions to use if the file has to be created
@@ -24,7 +24,13 @@ void Executor::redirectOutput(const string &file) {
     // O_CREAT : create the file if it does not exist
     // O_TRUNC : if it exists, empty it first
     // 0644    : the owner can read and write, everyone else can only read
-    int fd = open(file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        // O_APPEND: always write at the end of the file (used for >>, Task 2.9)
+    // |       : joins the flags together
+    int flags = O_WRONLY | O_CREAT;
+    if (append) flags = flags | O_APPEND;
+    else flags = flags | O_TRUNC;
+
+    int fd = open(file.c_str(), flags, 0644);
     if (fd < 0) {
         // the file could not be opened, so end the child without running
         // the command. 1 means a general error.
@@ -87,7 +93,7 @@ void Executor::run(Command &cmd) {
         // Task 2.8: if there was a >, send the output to the file
         // It must be after fork, so only the child's output changes, and
         // before execvp, so the new program starts with fd 1 already changed.
-        if (!cmd.outputFile.empty()) redirectOutput(cmd.outputFile);
+        if (!cmd.outputFile.empty()) redirectOutput(cmd.outputFile, cmd.append);
 
         // execvp: replaces this process with another program
         //   Takes  : the program's name, and the list of arguments

@@ -17,6 +17,8 @@ struct Command {
 
     // the file name after >, or empty if there is no >
     std::string outputFile;
+    // Task 2.9: true for >> (add to the end), false for > (empty it first)
+    bool append = false;
 };
 
 #endif

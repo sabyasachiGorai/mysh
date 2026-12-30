@@ -23,7 +23,7 @@ private:
     // Task 2.8: redirectOutput: makes fd 1 point to a file
     //   Takes: the file name
     // It must be called only in the child, so the shell keeps its own screen.
-    void redirectOutput(const std::string &file);
+    void redirectOutput(const std::string &file, bool append);
 };
 
 #endif
