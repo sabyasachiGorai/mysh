@@ -1,0 +1,23 @@
+mkdir -p /tmp/mysh-test
+cd /tmp/mysh-test
+echo one > a.txt
+cat a.txt
+echo two > a.txt
+cat a.txt
+echo three >> a.txt
+cat a.txt
+wc -l < a.txt
+sort -r < a.txt > sorted.txt
+cat sorted.txt
+ls nofile 2> err.txt
+cat err.txt
+ls a.txt nofile > out.txt 2> err.txt
+cat out.txt
+cat err.txt
+> out.txt echo symbol first
+cat out.txt
+pwd
+echo x > /nofolder/a
+cat < missing.txt
+echo still working
+exit
