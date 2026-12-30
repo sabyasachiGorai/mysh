@@ -15,7 +15,7 @@
 using namespace std;
 
 // Task 2.8: make fd 1 (normal output) point to a file
-void Executor::redirectOutput(const string &file, bool append) {
+void Executor::redirectOutput(const string &file, bool append, int target) {
     // open: opens a file
     //   Takes  : the file name, flags saying how to open it, and the
     //            permissions to use if the file has to be created
@@ -42,7 +42,8 @@ void Executor::redirectOutput(const string &file, bool append) {
     //   Takes  : the descriptor to copy, and the number to copy it to
     //   Returns: the second number, or -1 if it failed
     // STDOUT_FILENO is 1. Now 1 points to the file, not to the screen.
-    if (dup2(fd, STDOUT_FILENO) < 0) {
+        // Now target (1 or 2) points to the file, not to the screen.
+    if (dup2(fd, target) < 0) {
         perror("dup2");
         _exit(1);
     }
@@ -121,7 +122,10 @@ void Executor::run(Command &cmd) {
         // It must be after fork, so only the child's output changes, and
         // before execvp, so the new program starts with fd 1 already changed.
         
-        if (!cmd.outputFile.empty()) redirectOutput(cmd.outputFile, cmd.append);
+        if (!cmd.outputFile.empty()) redirectOutput(cmd.outputFile, cmd.append, STDOUT_FILENO);
+        // Task 2.11: STDERR_FILENO is 2. append is false, because 2> empties
+        // the file first, just like >
+        if (!cmd.errorFile.empty()) redirectOutput(cmd.errorFile, false, STDERR_FILENO);
 
         // execvp: replaces this process with another program
         //   Takes  : the program's name, and the list of arguments

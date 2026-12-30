@@ -21,6 +21,9 @@ struct Command {
     bool append = false;
     // Task 2.10: the file name after <, or empty if there is no <
     std::string inputFile;
+
+    // Task 2.11: the file name after 2>, or empty if there is no 2>
+    std::string errorFile;
 };
 
 #endif

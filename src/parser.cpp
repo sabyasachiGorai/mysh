@@ -35,6 +35,11 @@ Command Parser::parse(const string &line) const
             // Task 2.10: the next word is the file to read input from
             ss >> cmd.inputFile;
         }
+        else if (word == "2>")
+        {
+            // Task 2.11: save the name of the file for errors
+            ss >> cmd.errorFile;
+        }
         else
         {
             // push_back: adds one item to the end of a vector
