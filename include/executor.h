@@ -24,6 +24,10 @@ private:
     //   Takes: the file name
     // It must be called only in the child, so the shell keeps its own screen.
     void redirectOutput(const std::string &file, bool append);
+    // Task 2.10: redirectInput: makes fd 0 point to a file
+    //   Takes: the file name
+    // It must also be called only in the child.
+    void redirectInput(const std::string &file);
 };
 
 #endif

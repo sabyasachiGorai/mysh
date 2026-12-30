@@ -51,7 +51,27 @@ void Executor::redirectOutput(const string &file, bool append) {
     // 1 still points to the file, so closing fd does not close the file.
     close(fd);
 }
+// Task 2.10: make fd 0 (normal input) point to a file
+void Executor::redirectInput(const string &file) {
+    // O_RDONLY: open for reading only
+    // There is no O_CREAT, because the file must already exist, so we don't
+    // need the permissions (0644) either.
+    int fd = open(file.c_str(), O_RDONLY);
+    if (fd < 0) {
+        // the file could not be opened, so don't run the command
+        perror(file.c_str());
+        _exit(1);
+    }
 
+    // STDIN_FILENO is 0. Now 0 points to the file, not to the keyboard.
+    if (dup2(fd, STDIN_FILENO) < 0) {
+        perror("dup2");
+        _exit(1);
+    }
+
+    // 0 still points to the file, so fd is not needed now
+    close(fd);
+}
 void Executor::run(Command &cmd) {
     // Task 1.5: prepare the arguments
     // execvp is a C function, so it needs a list of addresses, not C++ strings.
@@ -89,10 +109,18 @@ void Executor::run(Command &cmd) {
         // perror: prints why the last system call failed
         perror("fork");
     } else if (pid == 0) {
+        
+        
         // We are in the child.
+        
+        // Task 2.10: input is done first, so if the input file is missing,
+        // the output file is not created or emptied
+        if (!cmd.inputFile.empty()) redirectInput(cmd.inputFile);
+        
         // Task 2.8: if there was a >, send the output to the file
         // It must be after fork, so only the child's output changes, and
         // before execvp, so the new program starts with fd 1 already changed.
+        
         if (!cmd.outputFile.empty()) redirectOutput(cmd.outputFile, cmd.append);
 
         // execvp: replaces this process with another program
