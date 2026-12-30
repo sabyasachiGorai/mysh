@@ -61,6 +61,14 @@ void Shell::run() {
         // Task 2.8: it now returns a Command: the words and the output file
         Command cmd = parser.parse(line);   // Task 2.1
 
+        // Task 2.12: the line was wrong, so print why and don't run anything
+        // This is checked before words.empty(), so that ">" alone also
+        // shows the error.
+        if (!cmd.syntaxError.empty()) {
+            cerr << "mysh: syntax error: " << cmd.syntaxError << endl;
+            continue;
+        }
+
         // empty: returns true if the vector has no items
         // continue: goes back to the start of the loop, to the next prompt
         // The user only pressed Enter. We must stop here, because the code

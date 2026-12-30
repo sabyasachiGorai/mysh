@@ -24,6 +24,9 @@ struct Command {
 
     // Task 2.11: the file name after 2>, or empty if there is no 2>
     std::string errorFile;
+    
+    // Task 2.12: what is wrong with the line, or empty if it is fine
+    std::string syntaxError;
 };
 
 #endif
