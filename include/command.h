@@ -1,0 +1,22 @@
+// Task 2.8: Command struct
+// Holds everything the shell needs to know about one command.
+// Parser fills it, and Executor uses it.
+
+// Include guard: stops the struct being defined twice (see parser.h)
+#ifndef COMMAND_H
+#define COMMAND_H
+
+#include <string>
+#include <vector>
+
+// struct: like a class, but its members are public by default.
+// We use it here because Command only holds data and has no functions.
+struct Command {
+    // the program and its arguments, such as {"ls", "-l"}
+    std::vector<std::string> words;
+
+    // the file name after >, or empty if there is no >
+    std::string outputFile;
+};
+
+#endif
