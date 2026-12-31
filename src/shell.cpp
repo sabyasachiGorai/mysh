@@ -8,14 +8,16 @@
 #include <unistd.h>
 using namespace std;
 
-void Shell::showPrompt() const {
+void Shell::showPrompt() const
+{
     // Task 1.11: show the prompt only when a person is typing
     // isatty: checks whether an input or output is connected to a terminal
     //   Takes  : its number. STDIN_FILENO is 0, the number of normal input
     //   Returns: 1 if it is a terminal, 0 if not
     // When commands come from a file, there is no prompt, so the output
     // stays clean and is easy to compare in tests.
-    if (!isatty(STDIN_FILENO)) return;
+    if (!isatty(STDIN_FILENO))
+        return;
 
     // Task 1.10: show the current folder in the prompt
     // char cwd[4096]: space for up to 4096 characters, where getcwd will
@@ -37,12 +39,14 @@ void Shell::showPrompt() const {
         cout << "mysh> " << flush;
 }
 
-void Shell::run() {
+void Shell::run()
+{
     // holds what the user types
     string line;
 
     // while (true) repeats forever; only break ends it
-    while (true) {
+    while (true)
+    {
         showPrompt();
 
         // Task 1.2: read a line
@@ -54,34 +58,57 @@ void Shell::run() {
         // There is no more input after Ctrl+D or at the end of a file.
         // We don't use cin >> line, because it stops at the first space.
         // break: leaves the loop, which ends the shell
-        if (!getline(cin, line)) break;
+        if (!getline(cin, line))
+            break;
 
-        // Task 1.3: split the line into words
-        // parser.parse is our own function, in parser.cpp
-        // Task 2.8: it now returns a Command: the words and the output file
-        Command cmd = parser.parse(line);   // Task 2.1
+        // Task 3.2: it now returns a Pipeline: all the commands on the line
+        Pipeline pipeline = parser.parse(line); // Task 2.1
 
         // Task 2.12: the line was wrong, so print why and don't run anything
         // This is checked before words.empty(), so that ">" alone also
         // shows the error.
-        if (!cmd.syntaxError.empty()) {
-            cerr << "mysh: syntax error: " << cmd.syntaxError << endl;
+        if (!pipeline.syntaxError.empty())
+        {
+            cerr << "mysh: syntax error: " << pipeline.syntaxError << endl;
             continue;
         }
+
+        // Task 3.2: TEMPORARY, it will be replaced in Task 3.3
+        // The commands cannot be connected yet, so only print them, to check
+        // that the line was split correctly.
+        // size_t: the number type used for sizes and positions, never negative
+        if (pipeline.commands.size() > 1)
+        {
+            for (size_t i = 0; i < pipeline.commands.size(); i++)
+            {
+                cout << "command " << i + 1 << ":";
+                for (const string &w : pipeline.commands[i].words)
+                    cout << " " << w;
+                cout << endl;
+            }
+            continue;
+        }
+
+        // Task 3.2: only one command, so everything below works as before
+        // & makes cmd another name for the first command, not a copy of it
+        Command &cmd = pipeline.commands[0];
 
         // empty: returns true if the vector has no items
         // continue: goes back to the start of the loop, to the next prompt
         // The user only pressed Enter. We must stop here, because the code
         // below uses cmd.words[0], which does not exist in an empty list.
-        if (cmd.words.empty()) continue;
+        if (cmd.words.empty())
+            continue;
 
         // Task 2.2: check the built-ins first, because they must run in the
         // shell itself and not in a child process
         // builtins.run is our own function, in builtins.cpp. It returns true
         // if the command was cd, pwd or exit.
-        if (builtins.run(cmd.words)) {
+        if (builtins.run(cmd.words))
+        {
             // the command was exit, so leave the loop
-            if (builtins.exitRequested()) break;
+            if (builtins.exitRequested())
+                break;
             // it was cd or pwd and is already done, so go to the next prompt
             continue;
         }

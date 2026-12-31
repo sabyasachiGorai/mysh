@@ -25,8 +25,21 @@ struct Command {
     // Task 2.11: the file name after 2>, or empty if there is no 2>
     std::string errorFile;
     
-    // Task 2.12: what is wrong with the line, or empty if it is fine
-    std::string syntaxError;
+    // // Task 2.12: what is wrong with the line, or empty if it is fine
+    // std::string syntaxError;
 };
 
+// Task 3.2: Pipeline struct
+// Holds one whole line. A line can now have many commands joined by |, so
+// one Command is not enough.
+// "ls | wc -l" has 2 commands. A plain "ls" is a pipeline with 1 command.
+struct Pipeline {
+    // the commands, in the order they were typed
+    std::vector<Command> commands;
+
+    // Task 2.12: what is wrong with the line, or empty if it is fine
+    // Moved here from Command, because the mistake belongs to the whole
+    // line: if one part is wrong, nothing should run.
+    std::string syntaxError;
+};
 #endif

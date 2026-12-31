@@ -32,9 +32,7 @@ void Builtins::cd(const vector<string> &words) {
     // chdir below is a C function, so it needs this and not a C++ string.
     const char* path;
 
-    // words.size(): how many words there are. More than 1 means a folder
-    // was typed after cd.
-    //
+    // words.size(): how many words there are. More than 1 means a folder was typed after cd.
     // c_str: gives the C-style version of a C++ string
     //   Returns: the address of the string's first letter
     //
