@@ -73,19 +73,18 @@ void Shell::run()
             continue;
         }
 
-        // Task 3.2: TEMPORARY, it will be replaced in Task 3.3
-        // The commands cannot be connected yet, so only print them, to check
-        // that the line was split correctly.
-        // size_t: the number type used for sizes and positions, never negative
-        if (pipeline.commands.size() > 1)
+        // Task 3.3: two commands joined by |
+        // executor.runPipe is our own function, in executor.cpp
+        if (pipeline.commands.size() == 2)
         {
-            for (size_t i = 0; i < pipeline.commands.size(); i++)
-            {
-                cout << "command " << i + 1 << ":";
-                for (const string &w : pipeline.commands[i].words)
-                    cout << " " << w;
-                cout << endl;
-            }
+            executor.runPipe(pipeline.commands[0], pipeline.commands[1]);
+            continue;
+        }
+
+        // Task 3.3: TEMPORARY, it will be removed in Task 3.4
+        if (pipeline.commands.size() > 2)
+        {
+            cerr << "mysh: only one | works for now" << endl;
             continue;
         }
 
