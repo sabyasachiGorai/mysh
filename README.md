@@ -8,6 +8,7 @@ A lightweight Unix shell written in C++ with POSIX system calls. It supports
 pipelines of any length, input/output redirection, built-in commands, Ctrl+C
 handling and command history.
 
+![mysh demo](docs/demo.png)
 ---
 
 ## ✨ Features
