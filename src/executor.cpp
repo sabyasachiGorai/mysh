@@ -6,7 +6,7 @@
 #include <cerrno>
 // perror
 #include <cstdio>
-// fork, execvp, _exit, dup2, close
+// fork, execvp, _exit, dup2, close, pipe
 #include <unistd.h>
 // waitpid
 #include <sys/wait.h>
@@ -73,7 +73,28 @@ void Executor::redirectInput(const string &file) {
     // 0 still points to the file, so fd is not needed now
     close(fd);
 }
-void Executor::run(Command &cmd) {
+
+// Task 3.3: turn this child process into the program in cmd
+// This code was inside run before. It is a separate function now, because
+// run and runPipe both need it.
+void Executor::runChild(Command &cmd) {
+    // Task 2.10: input is done first, so if the input file is missing,
+    // the output file is not created or emptied
+    if (!cmd.inputFile.empty()) redirectInput(cmd.inputFile);
+
+    // Task 2.8: if there was a >, send the output to the file
+    // It must be before execvp, so the new program starts with fd 1 already
+    // changed.
+    if (!cmd.outputFile.empty()) redirectOutput(cmd.outputFile, cmd.append, STDOUT_FILENO);
+
+    // Task 2.11: STDERR_FILENO is 2. append is false, because 2> empties
+    // the file first, just like >
+    if (!cmd.errorFile.empty()) redirectOutput(cmd.errorFile, false, STDERR_FILENO);
+
+    // Task 3.3: one side of | can have no words, as in "ls |". Then there is
+    // no program to run, and args[0] below would be nullptr.
+    if (cmd.words.empty()) _exit(0);
+
     // Task 1.5: prepare the arguments
     // execvp is a C function, so it needs a list of addresses, not C++ strings.
     // char* is the address of a letter.
@@ -91,6 +112,36 @@ void Executor::run(Command &cmd) {
     // are, so it keeps reading until it finds nullptr.
     args.push_back(nullptr);
 
+    // execvp: replaces this process with another program
+    //   Takes  : the program's name, and the list of arguments
+    //            (the list starts with the name and ends with nullptr)
+    //   Returns: nothing if it works, because this code is gone by then;
+    //            -1 if it fails
+    //   v = the arguments are given as a list (vector)
+    //   p = it searches the folders in PATH, so "ls" works without
+    //       typing /usr/bin/ls
+    // args.data(): the address of the first item in the vector, which is
+    //   how a C function takes a list
+    execvp(args[0], args.data());
+
+    // Task 1.9: these lines run only if execvp failed
+    // errno : a number set by the last failed system call, saying why
+    // ENOENT: the value that means "no such file", so no such program
+    if (errno == ENOENT) cerr << "mysh: " << args[0] << ": command not found" << endl;
+    // any other reason, such as "Permission denied"
+    else perror(args[0]);
+
+    // _exit: ends this process at once
+    //   Takes: the exit status, a number that tells the parent how it went.
+    //          0 means success. Shells use 127 for "command not found".
+    // Without this line the child would go back to the main loop, and two
+    // shells would be running.
+    // We use _exit and not exit, because exit also does cleanup copied
+    // from the parent, which could print waiting output twice.
+    _exit(127);
+}
+
+void Executor::run(Command &cmd) {
     // Task 1.4: run the program in a child process
     // fork: makes a copy of the current process. The original is the parent,
     //       and the copy is the child.
@@ -110,50 +161,8 @@ void Executor::run(Command &cmd) {
         // perror: prints why the last system call failed
         perror("fork");
     } else if (pid == 0) {
-        
-        
-        // We are in the child.
-        
-        // Task 2.10: input is done first, so if the input file is missing,
-        // the output file is not created or emptied
-        if (!cmd.inputFile.empty()) redirectInput(cmd.inputFile);
-        
-        // Task 2.8: if there was a >, send the output to the file
-        // It must be after fork, so only the child's output changes, and
-        // before execvp, so the new program starts with fd 1 already changed.
-        
-        if (!cmd.outputFile.empty()) redirectOutput(cmd.outputFile, cmd.append, STDOUT_FILENO);
-        // Task 2.11: STDERR_FILENO is 2. append is false, because 2> empties
-        // the file first, just like >
-        if (!cmd.errorFile.empty()) redirectOutput(cmd.errorFile, false, STDERR_FILENO);
-
-        // execvp: replaces this process with another program
-        //   Takes  : the program's name, and the list of arguments
-        //            (the list starts with the name and ends with nullptr)
-        //   Returns: nothing if it works, because this code is gone by then;
-        //            -1 if it fails
-        //   v = the arguments are given as a list (vector)
-        //   p = it searches the folders in PATH, so "ls" works without
-        //       typing /usr/bin/ls
-        // args.data(): the address of the first item in the vector, which is
-        //   how a C function takes a list
-        execvp(args[0], args.data());
-
-        // Task 1.9: these lines run only if execvp failed
-        // errno : a number set by the last failed system call, saying why
-        // ENOENT: the value that means "no such file", so no such program
-        if (errno == ENOENT) cerr << "mysh: " << args[0] << ": command not found" << endl;
-        // any other reason, such as "Permission denied"
-        else perror(args[0]);
-
-        // _exit: ends this process at once
-        //   Takes: the exit status, a number that tells the parent how it went.
-        //          0 means success. Shells use 127 for "command not found".
-        // Without this line the child would go back to the main loop, and two
-        // shells would be running.
-        // We use _exit and not exit, because exit also does cleanup copied
-        // from the parent, which could print waiting output twice.
-        _exit(127);
+        // We are in the child. runChild never returns.
+        runChild(cmd);
     } else {
         // We are in the parent (the shell), and pid is the child's PID.
         // waitpid: pauses this process until a child ends
@@ -165,4 +174,68 @@ void Executor::run(Command &cmd) {
         // finished child would stay as a zombie.
         waitpid(pid, nullptr, 0);
     }
+}
+
+// Task 3.3: run two commands connected by a pipe
+void Executor::runPipe(Command &left, Command &right) {
+    // pipe: makes a pipe, a small buffer in the kernel with two ends
+    //   Takes  : an array of 2 ints, which it fills with two new descriptors
+    //            fds[0] = the read end, fds[1] = the write end
+    //   Returns: 0 if it worked, -1 if it failed
+    // It is called before fork, so that both children get a copy of the ends.
+    int fds[2];
+    if (pipe(fds) < 0) {
+        perror("pipe");
+        return;
+    }
+
+    // first child: the left command, such as ls. It writes into the pipe.
+    pid_t leftPid = fork();
+    if (leftPid < 0) {
+        perror("fork");
+    } else if (leftPid == 0) {
+        // fd 1 now points to the write end, not to the screen
+        // This is the same dup2 step as for >, with a pipe instead of a file.
+        if (dup2(fds[1], STDOUT_FILENO) < 0) {
+            perror("dup2");
+            _exit(1);
+        }
+        // fds[0]: this child never reads from the pipe
+        // fds[1]: fd 1 already points to the write end, so this extra copy
+        //         is not needed
+        close(fds[0]);
+        close(fds[1]);
+        runChild(left);
+    }
+
+    // second child: the right command, such as wc. It reads from the pipe.
+    // Only the parent reaches this line, because runChild never returns.
+    pid_t rightPid = fork();
+    if (rightPid < 0) {
+        perror("fork");
+    } else if (rightPid == 0) {
+        // fd 0 now points to the read end, not to the keyboard
+        if (dup2(fds[0], STDIN_FILENO) < 0) {
+            perror("dup2");
+            _exit(1);
+        }
+        // fds[0]: fd 0 already points to the read end
+        // fds[1]: this child never writes. If it stayed open, wc would wait
+        //         for itself and never end.
+        close(fds[0]);
+        close(fds[1]);
+        runChild(right);
+    }
+
+    // We are in the shell. It uses neither end, so it closes both.
+    // It must be after both forks, because the children need copies of them,
+    // and before waitpid. Otherwise wc waits for the shell to close the write
+    // end, and the shell waits for wc to end, so both wait forever.
+    close(fds[0]);
+    close(fds[1]);
+
+    // wait for both children, so the prompt appears after all the output
+    // and no zombie is left. If fork failed, there is no child to wait for.
+    if (leftPid > 0) waitpid(leftPid, nullptr, 0);
+    if (rightPid > 0) waitpid(rightPid, nullptr, 0);
 }
