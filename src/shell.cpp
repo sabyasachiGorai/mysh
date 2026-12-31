@@ -6,6 +6,9 @@
 #include <string>
 // getcwd, isatty, STDIN_FILENO
 #include <unistd.h>
+// signal, SIGINT, SIG_IGN (Task 4.2)
+#include <csignal>
+
 using namespace std;
 
 void Shell::showPrompt() const
@@ -41,6 +44,14 @@ void Shell::showPrompt() const
 
 void Shell::run()
 {
+    // Task 4.2: the shell itself ignores Ctrl+C
+    // signal: chooses what this process does when a signal arrives
+    //   Takes  : the signal, and what to do with it
+    //   Returns: the old setting (we don't need it)
+    // SIGINT : the signal the terminal sends when you press Ctrl+C
+    // SIG_IGN: ignore it
+    signal(SIGINT, SIG_IGN);
+    
     // holds what the user types
     string line;
 

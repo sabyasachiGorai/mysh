@@ -29,10 +29,15 @@ Pipeline Parser::parse(const string &line) const {
     // ss >> word: takes the next word out of ss and puts it in word
     //   It skips spaces and tabs, so extra spaces are ignored.
     //   When no words are left it counts as false, and the loop ends.
+    
+    // Task 3.7: becomes true when the line has a |
+    bool sawPipe = false;
+    
     while (ss >> word) {
         // Task 3.2: | means the current command is complete
         // It is checked before isSymbol, because no file name comes after it.
         if (word == "|") {
+            sawPipe = true;
             // Task 3.7: no words before |, as in "| wc" or "ls | | wc"
             if (cmd.words.empty()) {
                 pipeline.syntaxError = "missing command before |";
@@ -73,10 +78,8 @@ Pipeline Parser::parse(const string &line) const {
         }
     }
     
-    // Task 3.7: nothing after the last |, as in "ls |"
-    // pipeline.commands is not empty only if there was a | in the line. We
-    // check it because an empty line also has no words, and is not an error.
-    if (!pipeline.commands.empty() && cmd.words.empty()) {
+    // Task 3.7: there was a |, but nothing after it, as in "ls |"
+    if (sawPipe && cmd.words.empty()) {
         pipeline.syntaxError = "missing command after |";
         return pipeline;
     }

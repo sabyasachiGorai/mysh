@@ -12,6 +12,9 @@
 #include <sys/wait.h>
 // open and its flags (Task 2.8)
 #include <fcntl.h>
+// signal, SIGINT, SIG_DFL (Task 4.3)
+#include <csignal>
+
 using namespace std;
 
 // Task 2.8: make fd 1 (normal output) point to a file
@@ -78,6 +81,13 @@ void Executor::redirectInput(const string &file) {
 // This code was inside run before. It is a separate function now, because
 // run and runPipe both need it.
 void Executor::runChild(Command &cmd) {
+    
+    // Task 4.3: make Ctrl+C work normally again in this child
+    // SIG_DFL: the default action, which for SIGINT is to end the process
+    // The child copied "ignore Ctrl+C" from the shell, and execvp keeps an
+    // ignored signal ignored. Without this line, Ctrl+C could not stop sleep.
+    signal(SIGINT, SIG_DFL);
+
     // Task 2.10: input is done first, so if the input file is missing,
     // the output file is not created or emptied
     if (!cmd.inputFile.empty()) redirectInput(cmd.inputFile);
@@ -206,6 +216,7 @@ void Executor::runPipe(vector<Command> &commands) {
         if (pid < 0) {
             perror("fork");
             // this command did not start, so its new pipe is not needed
+            // Only for errors: no child was made, so close the new pipe and stop.
             if (!isLast) {
                 close(fds[0]);
                 close(fds[1]);
@@ -218,6 +229,7 @@ void Executor::runPipe(vector<Command> &commands) {
 
             // Input: if there is a command before this one, read from its pipe
             // fd 0 now points to that pipe, so prevRead is not needed.
+            // if there is a pipe before me then my default input jo hai like STDIN_FILENO use use prevRead ko point karwao
             if (prevRead != -1) {
                 if (dup2(prevRead, STDIN_FILENO) < 0) {
                     perror("dup2");
