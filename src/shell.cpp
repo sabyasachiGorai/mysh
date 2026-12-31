@@ -73,18 +73,11 @@ void Shell::run()
             continue;
         }
 
-        // Task 3.3: two commands joined by |
+        // Task 3.4: two or more commands joined by |
         // executor.runPipe is our own function, in executor.cpp
-        if (pipeline.commands.size() == 2)
+        if (pipeline.commands.size() > 1)
         {
-            executor.runPipe(pipeline.commands[0], pipeline.commands[1]);
-            continue;
-        }
-
-        // Task 3.3: TEMPORARY, it will be removed in Task 3.4
-        if (pipeline.commands.size() > 2)
-        {
-            cerr << "mysh: only one | works for now" << endl;
+            executor.runPipe(pipeline.commands);
             continue;
         }
 

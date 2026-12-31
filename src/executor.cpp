@@ -177,65 +177,90 @@ void Executor::run(Command &cmd) {
 }
 
 // Task 3.3: run two commands connected by a pipe
-void Executor::runPipe(Command &left, Command &right) {
-    // pipe: makes a pipe, a small buffer in the kernel with two ends
-    //   Takes  : an array of 2 ints, which it fills with two new descriptors
-    //            fds[0] = the read end, fds[1] = the write end
-    //   Returns: 0 if it worked, -1 if it failed
-    // It is called before fork, so that both children get a copy of the ends.
-    int fds[2];
-    if (pipe(fds) < 0) {
-        perror("pipe");
-        return;
-    }
+// Task 3.4: now for two or more commands, using a loop
+// n commands need n - 1 pipes, one between each pair of neighbours.
+void Executor::runPipe(vector<Command> &commands) {
+    // the read end of the pipe made in the previous turn of the loop. The next
+    // command reads from it. -1 means there is none, as for the first command.
+    int prevRead = -1;
 
-    // first child: the left command, such as ls. It writes into the pipe.
-    pid_t leftPid = fork();
-    if (leftPid < 0) {
-        perror("fork");
-    } else if (leftPid == 0) {
-        // fd 1 now points to the write end, not to the screen
-        // This is the same dup2 step as for >, with a pipe instead of a file.
-        if (dup2(fds[1], STDOUT_FILENO) < 0) {
-            perror("dup2");
-            _exit(1);
+    // the PIDs of all the children, so we can wait for them at the end
+    vector<pid_t> pids;
+
+    for (size_t i = 0; i < commands.size(); i++) {
+        // the last command has no | after it, so it needs no new pipe
+        bool isLast = (i == commands.size() - 1);
+
+        // pipe: makes a pipe, a small buffer in the kernel with two ends
+        //   Takes  : an array of 2 ints, which it fills with two descriptors
+        //            fds[0] = the read end, fds[1] = the write end
+        //   Returns: 0 if it worked, -1 if it failed
+        // It is called before fork, so that the child gets a copy of the ends.
+        int fds[2] = {-1, -1};
+        if (!isLast && pipe(fds) < 0) {
+            perror("pipe");
+            break;
         }
-        // fds[0]: this child never reads from the pipe
-        // fds[1]: fd 1 already points to the write end, so this extra copy
-        //         is not needed
-        close(fds[0]);
-        close(fds[1]);
-        runChild(left);
-    }
 
-    // second child: the right command, such as wc. It reads from the pipe.
-    // Only the parent reaches this line, because runChild never returns.
-    pid_t rightPid = fork();
-    if (rightPid < 0) {
-        perror("fork");
-    } else if (rightPid == 0) {
-        // fd 0 now points to the read end, not to the keyboard
-        if (dup2(fds[0], STDIN_FILENO) < 0) {
-            perror("dup2");
-            _exit(1);
+        pid_t pid = fork();
+        if (pid < 0) {
+            perror("fork");
+            // this command did not start, so its new pipe is not needed
+            if (!isLast) {
+                close(fds[0]);
+                close(fds[1]);
+            }
+            break;
         }
-        // fds[0]: fd 0 already points to the read end
-        // fds[1]: this child never writes. If it stayed open, wc would wait
-        //         for itself and never end.
-        close(fds[0]);
-        close(fds[1]);
-        runChild(right);
+
+        if (pid == 0) {
+            // We are in the child for commands[i].
+
+            // Input: if there is a command before this one, read from its pipe
+            // fd 0 now points to that pipe, so prevRead is not needed.
+            if (prevRead != -1) {
+                if (dup2(prevRead, STDIN_FILENO) < 0) {
+                    perror("dup2");
+                    _exit(1);
+                }
+                close(prevRead);
+            }
+
+            // Output: if there is a command after this one, write into the new
+            // pipe. fd 1 now points to it, so fds[1] is not needed. This child
+            // never reads from the new pipe, so fds[0] is closed too.
+            if (!isLast) {
+                if (dup2(fds[1], STDOUT_FILENO) < 0) {
+                    perror("dup2");
+                    _exit(1);
+                }
+                close(fds[0]);
+                close(fds[1]);
+            }
+
+            // It never returns, so the child does not continue the loop.
+            runChild(commands[i]);
+        }
+
+        // We are in the shell, and pid is the child's PID.
+        pids.push_back(pid);
+
+        // The child has its own copy of the old read end, so close ours.
+        if (prevRead != -1) close(prevRead);
+
+        // The shell never writes, so close the write end. If it stayed open,
+        // the next command would wait forever for more data.
+        // Keep the read end: the next child needs it in the next turn.
+        if (!isLast) close(fds[1]);
+        prevRead = fds[0];   // -1 after the last command
     }
 
-    // We are in the shell. It uses neither end, so it closes both.
-    // It must be after both forks, because the children need copies of them,
-    // and before waitpid. Otherwise wc waits for the shell to close the write
-    // end, and the shell waits for wc to end, so both wait forever.
-    close(fds[0]);
-    close(fds[1]);
+    // This is still open only if pipe or fork failed and we left the loop early.
+    if (prevRead != -1) close(prevRead);
 
-    // wait for both children, so the prompt appears after all the output
-    // and no zombie is left. If fork failed, there is no child to wait for.
-    if (leftPid > 0) waitpid(leftPid, nullptr, 0);
-    if (rightPid > 0) waitpid(rightPid, nullptr, 0);
+    // Task 3.5: wait for every child, so the prompt appears after all the
+    // output and no zombie is left
+    // It must be after the loop. If we waited inside it, a command that fills
+    // the pipe would wait for a reader that has not been started yet.
+    for (pid_t pid : pids) waitpid(pid, nullptr, 0);
 }

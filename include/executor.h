@@ -17,11 +17,12 @@ public:
     // changes), and a const string would give only const char*.
     void run(Command &cmd);
 
-    // Task 3.3: runPipe: runs two commands at the same time, and sends the
-    // output of the first into the second. It waits until both end.
-    //   Takes  : the command before | and the command after |
+    // Task 3.3: runPipe: runs commands joined by | at the same time, and sends
+    // the output of each one into the next. It waits until all of them end.
+    // Task 3.4: it takes a list now, so there can be two or more commands
+    //   Takes  : the list of commands, in the order they were typed
     //   Returns: nothing
-    void runPipe(Command &left, Command &right);
+    void runPipe(std::vector<Command> &commands);
 
 private:
     // Task 3.3: runChild: sets up the redirection and runs the program
