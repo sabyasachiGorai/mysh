@@ -22,9 +22,10 @@ private:
     Builtins builtins;   // Task 2.2: runs cd, pwd and exit
     Executor executor;   // Task 2.3: runs all other commands
 
-    // showPrompt: prints the prompt, such as "mysh:/tmp> "
     // It is private, because only the main loop needs it.
-    void showPrompt() const;
+    // getPrompt: returns the prompt, such as "mysh:/tmp> "
+    // It is private, because only the main loop needs it.
+    std::string getPrompt() const;
 };
 
 #endif

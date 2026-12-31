@@ -12,7 +12,7 @@ OBJS = $(SRCS:src/%.cpp=build/%.o)
 
 # join all the object files into the program
 mysh: $(OBJS)
-	$(CXX) $(OBJS) -o mysh
+	$(CXX) $(OBJS) -lreadline -o mysh
 
 # compile one .cpp file into one .o file
 build/%.o: src/%.cpp $(HDRS)

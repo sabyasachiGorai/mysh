@@ -1,6 +1,6 @@
 // Task 2.4: Shell class (definition)
 #include "shell.h"
-// cin, cout, flush
+// cin, cerr, endl
 #include <iostream>
 // string, getline
 #include <string>
@@ -8,38 +8,26 @@
 #include <unistd.h>
 // signal, SIGINT, SIG_IGN (Task 4.2)
 #include <csignal>
+// free (Task 5.11)
+#include <cstdlib>
+// readline, add_history (Task 5.11). readline.h needs cstdio before it.
+#include <cstdio>
+#include <readline/readline.h>
+#include <readline/history.h>
 
 using namespace std;
 
-void Shell::showPrompt() const
+// Task 1.10: make the prompt, with the current folder in it
+string Shell::getPrompt() const
 {
-    // Task 1.11: show the prompt only when a person is typing
-    // isatty: checks whether an input or output is connected to a terminal
-    //   Takes  : its number. STDIN_FILENO is 0, the number of normal input
-    //   Returns: 1 if it is a terminal, 0 if not
-    // When commands come from a file, there is no prompt, so the output
-    // stays clean and is easy to compare in tests.
-    if (!isatty(STDIN_FILENO))
-        return;
-
-    // Task 1.10: show the current folder in the prompt
-    // char cwd[4096]: space for up to 4096 characters, where getcwd will
-    // write the path
+    // getcwd: writes the path of the current folder into cwd
+    //   Returns: nullptr if it failed
     char cwd[4096];
-
-    // getcwd ("get current working directory"): finds the current folder
-    //   Takes  : the space to write the path in, and the size of that space
-    //   Returns: the address of that space, or nullptr if it failed
-    // sizeof(cwd): the size of cwd in bytes, which is 4096
-    // We call it every time, because cd may have changed the folder.
-    //
-    // flush: makes the text appear at once. cout may hold text back for a
-    //   while, and there is no endl after the prompt to push it out.
     if (getcwd(cwd, sizeof(cwd)) != nullptr)
-        cout << "mysh:" << cwd << "> " << flush;
+        return "mysh:" + string(cwd) + "> ";
+
     // if the folder cannot be read, a plain prompt is better than none
-    else
-        cout << "mysh> " << flush;
+    return "mysh> ";
 }
 
 void Shell::run()
@@ -58,18 +46,23 @@ void Shell::run()
     // while (true) repeats forever; only break ends it
     while (true)
     {
-        showPrompt();
+        // Task 1.11: isatty: is a person typing? (0 means input is a file)
+        if (isatty(STDIN_FILENO))
+        {
+            // Task 5.11: readline: shows the prompt and reads a line. The
+            // arrow keys work inside it.
+            //   Returns: the typed line, or nullptr after Ctrl+D
+            char *typed = readline(getPrompt().c_str());
+            if (typed == nullptr)
+                break;
 
-        // Task 1.2: read a line
-        // getline: reads a whole line, including its spaces
-        //   Takes  : where to read from (cin = normal input), and the string
-        //            to put the line in
-        //   Returns: something that counts as true if a line was read, and
-        //            false if there is no more input
-        // There is no more input after Ctrl+D or at the end of a file.
-        // We don't use cin >> line, because it stops at the first space.
-        // break: leaves the loop, which ends the shell
-        if (!getline(cin, line))
+            line = typed;         // copy it into our own string
+            add_history(typed);   // remember it for the up arrow
+            free(typed);          // give back the memory readline reserved
+        }
+        // Task 1.2: input is a file, so read the next line of it
+        // getline returns false at the end of the file
+        else if (!getline(cin, line))
             break;
 
         // Task 3.2: it now returns a Pipeline: all the commands on the line
