@@ -1,0 +1,19 @@
+mkdir -p /tmp/mysh-test
+cd /tmp/mysh-test
+echo linux > notes.txt
+echo bash >> notes.txt
+echo linux shell >> notes.txt
+cat notes.txt | wc -l
+cat notes.txt | grep linux | wc -l
+cat notes.txt | sort | head -n 2 | cat
+sort < notes.txt | head -n 1
+cat notes.txt | sort > sorted.txt
+cat sorted.txt
+ls nofile 2> err.txt | wc -l
+cat err.txt
+seq 1 100000 | tail -n 1
+yes | head -n 2
+abcd | wc -l
+sleep 1 | echo done
+echo still working
+exit
